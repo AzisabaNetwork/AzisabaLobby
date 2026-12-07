@@ -8,6 +8,7 @@ import net.azisaba.lobby.model.ConnectionMethod;
 import net.azisaba.lobby.model.Game;
 import net.azisaba.lobby.model.SecretsFile;
 import net.azisaba.lobby.listener.*;
+import net.azisaba.lobby.service.AchievementRegistration;
 import net.azisaba.lobby.service.PlayerCountService;
 import net.azisaba.lobby.service.SecretEffectService;
 import net.azisaba.lobby.util.Util;
@@ -26,6 +27,8 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class AzisabaLobby extends JavaPlugin {
@@ -71,27 +74,29 @@ public class AzisabaLobby extends JavaPlugin {
 
         new PlayerCountService().runTaskTimerAsynchronously(this, 20, 200);
 
-        if (Util.isClassPresent("net.azisaba.azisabaachievements.api.AzisabaAchievementsProvider")) {
+        boolean achievementsEnabled = Bukkit.getPluginManager().isPluginEnabled("AzisabaAchievements");
+        if (achievementsEnabled && Util.isClassPresent("net.azisaba.azisabaachievements.api.achievement.StatType")) {
             VoidExecutor.safeExecute(() -> new VoidExecutor() {
                 @Override
                 public void execute() {
                     Bukkit.getPluginManager().registerEvents(new JoinAchievementListener(), AzisabaLobby.this);
                     Bukkit.getPluginManager().registerEvents(new SecretInteractListener(AzisabaLobby.this), AzisabaLobby.this);
                     Objects.requireNonNull(Bukkit.getPluginCommand("secrets")).setExecutor(new SecretsCommand(AzisabaLobby.this));
-                    AzisabaAchievementsProvider.get()
-                            .getAchievementManager()
-                            .createAchievement(Key.key("azisaba", "general/lobby/join"), 1, 10)
-                            .whenComplete((data, throwable) -> {
-                                if (throwable != null) {
-                                    // already exists
-                                    getLogger().info("Failed to create achievement data: " + throwable.getMessage());
-                                } else {
-                                    getLogger().info("Created achievement " + data.getKey());
-                                }
+                    var manager = AzisabaAchievementsProvider.get().getAchievementManager();
+                    Key key = JoinAchievementListener.JOIN_KEY;
+                    manager.getAchievement(key)
+                            .thenCompose(existing -> existing.isPresent()
+                                    ? CompletableFuture.completedFuture(existing.get())
+                                    : AchievementRegistration.createCounterAchievement(manager, key, 1, 10))
+                            .exceptionally(throwable -> {
+                                getLogger().log(Level.WARNING, "Failed to register achievement " + key, throwable);
+                                return null;
                             });
                     new SecretEffectService(AzisabaLobby.this);
                 }
             });
+        } else if (achievementsEnabled) {
+            getLogger().warning("The lobby achievement integration requires AzisabaAchievements v2.");
         }
         Bukkit.getLogger().info(getName() + " enabled.");
     }

@@ -5,6 +5,7 @@ import net.azisaba.azisabaachievements.api.AzisabaAchievementsProvider;
 import net.azisaba.azisabaachievements.api.Key;
 import net.azisaba.lobby.AzisabaLobby;
 import net.azisaba.lobby.model.SecretsFile;
+import net.azisaba.lobby.service.AchievementRegistration;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -59,9 +60,9 @@ public class SecretsCommand implements TabExecutor {
             SecretsFile.clearSecretLocations();
             sender.sendMessage("全消しヨシ！");
         } else if (args[0].equalsIgnoreCase("createAchievement")) {
-            AzisabaAchievementsProvider.get()
-                    .getAchievementManager()
-                    .createAchievement((Key) plugin.getSecretAchievementKey(), SecretsFile.getSecretLocations().size(), 0) // 0 point because it is seasonal
+            var manager = AzisabaAchievementsProvider.get().getAchievementManager();
+            int count = SecretsFile.getSecretLocations().size();
+            AchievementRegistration.createCounterAchievement(manager, (Key) plugin.getSecretAchievementKey(), count, 0)
                     .whenComplete((data, throwable) -> {
                         if (throwable != null) {
                             sender.sendMessage(ChatColor.RED + throwable.getMessage());

@@ -22,6 +22,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.meta.FireworkMeta;
 
 import java.util.Set;
+import java.util.logging.Level;
 
 @RequiredArgsConstructor
 public class SecretInteractListener implements Listener {
@@ -63,8 +64,11 @@ public class SecretInteractListener implements Listener {
         // send packet
         AzisabaAchievementsProvider.get()
                 .getAchievementManager()
-                .progressAchievement(player.getUniqueId(), (Key) plugin.getSecretAchievementKey(), count)
-                .whenComplete((result, throwable) -> plugin.getLogger().warning("Failed to progress achievement: " + throwable.getMessage()));
+                .addStat(player.getUniqueId(), (Key) plugin.getSecretAchievementKey(), count)
+                .exceptionally(throwable -> {
+                    plugin.getLogger().log(Level.WARNING, "Failed to update secret discovery stat", throwable);
+                    return null;
+                });
 
         // play firework effect
         Firework spawnedFirework = player.getWorld().spawn(block.getLocation().clone().add(0.5, 0.5, 0.5), Firework.class, firework -> {

@@ -10,6 +10,8 @@ import java.util.Calendar;
 import java.util.concurrent.TimeUnit;
 
 public class JoinAchievementListener implements Listener {
+    public static final Key JOIN_KEY = Key.key("azisaba", "general/lobby/join");
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent e) {
         AzisabaAchievementsProvider.get()
@@ -17,7 +19,7 @@ public class JoinAchievementListener implements Listener {
                 .builder(() ->
                         AzisabaAchievementsProvider.get()
                                 .getAchievementManager()
-                                .progressAchievement(e.getPlayer().getUniqueId(), Key.key("azisaba", "general/lobby/join"), 1))
+                                .addStat(e.getPlayer().getUniqueId(), JOIN_KEY, 1))
                 .sync()
                 .delay(2, TimeUnit.SECONDS)
                 .schedule();
@@ -29,7 +31,7 @@ public class JoinAchievementListener implements Listener {
                     .builder(() ->
                             AzisabaAchievementsProvider.get()
                                     .getAchievementManager()
-                                    .progressAchievement(e.getPlayer().getUniqueId(), Key.key("azisaba", "general/happy_new_year"), 1))
+                                    .addStat(e.getPlayer().getUniqueId(), Key.key("azisaba", "general/happy_new_year"), 1))
                     .sync()
                     .delay(1, TimeUnit.SECONDS)
                     .schedule();

@@ -33,7 +33,7 @@ dependencies {
 }
 
 group = "net.azisaba"
-version = "2.0.0"
+version = "2.0.1"
 description = "AzisabaLobby"
 java.sourceCompatibility = JavaVersion.VERSION_25
 
